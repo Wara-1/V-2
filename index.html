@@ -1,0 +1,710 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+
+<title>Smart V2H AI Dashboard</title>
+
+<script src="https://cdn.plot.ly/plotly-latest.min.js"></script>
+
+<style>
+*{
+    margin:0;
+    padding:0;
+    box-sizing:border-box;
+    font-family: 'Segoe UI', sans-serif;
+}
+
+body{
+    background: linear-gradient(135deg,#0f172a,#071c1c);
+    color:white;
+    overflow-x:hidden;
+}
+
+.container{
+    width:95%;
+    margin:auto;
+    padding:20px;
+}
+
+.header{
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    margin-bottom:25px;
+}
+
+.header h1{
+    font-size:32px;
+    color:#00ff99;
+}
+
+.status{
+    background:#1e293b;
+    padding:10px 20px;
+    border-radius:20px;
+    border:1px solid #00ff99;
+}
+
+.grid{
+    display:grid;
+    grid-template-columns: repeat(auto-fit,minmax(250px,1fr));
+    gap:20px;
+}
+
+.card{
+    background: rgba(255,255,255,0.05);
+    backdrop-filter: blur(15px);
+    border-radius:20px;
+    padding:20px;
+    box-shadow:0 0 20px rgba(0,255,153,0.1);
+    transition:0.3s;
+}
+
+.card:hover{
+    transform:translateY(-5px);
+    box-shadow:0 0 30px rgba(0,255,153,0.25);
+}
+
+.card h3{
+    color:#94a3b8;
+    margin-bottom:10px;
+}
+
+.value{
+    font-size:36px;
+    font-weight:bold;
+    color:#00ff99;
+}
+
+.sub{
+    color:#94a3b8;
+}
+
+.section-title{
+    margin:35px 0 20px;
+    font-size:24px;
+    color:#00ff99;
+}
+
+.dashboard{
+    display:grid;
+    grid-template-columns:2fr 1fr;
+    gap:20px;
+}
+
+.chart-box{
+    background: rgba(255,255,255,0.05);
+    padding:20px;
+    border-radius:20px;
+}
+
+.ai-box{
+    background: linear-gradient(135deg,#0f766e,#064e3b);
+    border-radius:20px;
+    padding:25px;
+}
+
+.ai-box h2{
+    color:#00ff99;
+    margin-bottom:15px;
+}
+
+.ai-text{
+    line-height:1.8;
+    color:#d1fae5;
+}
+
+.controls{
+    margin-top:25px;
+}
+
+.input-group{
+    margin-bottom:15px;
+}
+
+.input-group label{
+    display:block;
+    margin-bottom:6px;
+}
+
+input{
+    width:100%;
+    padding:12px;
+    border:none;
+    border-radius:10px;
+    background:#1e293b;
+    color:white;
+}
+
+button{
+    width:100%;
+    padding:15px;
+    border:none;
+    border-radius:12px;
+    background:#00ff99;
+    color:black;
+    font-weight:bold;
+    cursor:pointer;
+    transition:0.3s;
+}
+
+button:hover{
+    background:#00cc77;
+}
+
+.energy-flow{
+    margin-top:20px;
+    display:flex;
+    justify-content:space-around;
+    align-items:center;
+    text-align:center;
+}
+
+.node{
+    background:#1e293b;
+    padding:20px;
+    border-radius:15px;
+    width:120px;
+    border:2px solid #00ff99;
+}
+
+.arrow{
+    font-size:30px;
+    color:#00ff99;
+}
+
+.footer{
+    text-align:center;
+    margin-top:40px;
+    color:#64748b;
+}
+
+@media(max-width:900px){
+    .dashboard{
+        grid-template-columns:1fr;
+    }
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+<div class="header">
+    <h1>⚡ Smart V2H AI Energy Dashboard</h1>
+    <div class="status">
+        System Status: <span style="color:#00ff99;">ONLINE</span>
+    </div>
+</div>
+
+<div class="grid">
+
+<div class="card">
+    <h3>🏠 Home Load</h3>
+    <div class="value" id="homeLoad">5.2 kW</div>
+    <div class="sub">Current usage</div>
+</div>
+
+<div class="card">
+    <h3>☀ Solar Generation</h3>
+    <div class="value" id="solarPower">3.8 kW</div>
+    <div class="sub">Real-time solar</div>
+</div>
+
+<div class="card">
+    <h3>🚗 EV Battery SOC</h3>
+    <div class="value" id="batterySoc">72%</div>
+    <div class="sub">BYD Seal</div>
+</div>
+
+<div class="card">
+    <h3>⚡ Grid Import</h3>
+    <div class="value" id="gridPower">1.4 kW</div>
+    <div class="sub">Current import</div>
+</div>
+
+<div class="card">
+    <h3>💰 Daily Cost</h3>
+    <div class="value" id="dailyCost">฿142</div>
+    <div class="sub">Estimated today</div>
+</div>
+
+<div class="card">
+    <h3>📈 Savings</h3>
+    <div class="value" id="savings">18.4%</div>
+    <div class="sub">AI optimization</div>
+</div>
+
+</div>
+
+<h2 class="section-title">AI Energy Monitoring</h2>
+
+<div class="dashboard">
+
+<div class="chart-box">
+    <div id="energyChart" style="height:500px;"></div>
+</div>
+
+<div class="ai-box">
+
+<h2>🤖 AI Recommendation</h2>
+
+<div class="ai-text" id="aiRecommendation">
+Charge EV at 01:00–04:00 (Off-Peak)<br><br>
+Discharge EV at 18:00–21:00 to reduce electricity cost.<br><br>
+Estimated Savings: 18.4%
+</div>
+
+<div class="controls">
+
+<div class="input-group">
+<label>Electricity Rate (฿/kWh)</label>
+<input type="number" id="rate" value="4.2">
+</div>
+
+<div class="input-group">
+<label>EV Battery Capacity (kWh)</label>
+<input type="number" id="battery" value="82">
+</div>
+
+<div class="input-group">
+<label>Solar Capacity (kW)</label>
+<input type="number" id="solar" value="5">
+</div>
+
+<button onclick="startSimulation()">
+Start Smart Simulation
+</button>
+
+</div>
+
+</div>
+
+</div>
+
+<h2 class="section-title">
+⚡ Smart V2H Energy Flow
+</h2>
+
+<div class="energy-flow">
+
+<div class="node">☀ Solar</div>
+<div class="arrow">→</div>
+
+<div class="node">🏠 Home</div>
+<div class="arrow">↔</div>
+
+<div class="node">🚗 EV</div>
+<div class="arrow">→</div>
+
+<div class="node">⚡ Grid</div>
+
+</div>
+
+<div class="footer">
+Smart V2H AI Energy Management System © 2026
+</div>
+
+</div>
+<script>
+
+function createChart(){
+
+    let hours = [];
+    let load = [];
+    let solar = [];
+    let grid = [];
+
+    for(let i=0;i<24;i++){
+
+        hours.push(i + ":00");
+
+        let homeLoad =
+            3 + Math.random()*3;
+
+        let solarGen =
+            i >= 6 && i <=18
+            ? Math.sin((i-6)/12*Math.PI)*5
+            : 0;
+
+        let gridUse =
+            Math.max(homeLoad - solarGen,0);
+
+        load.push(homeLoad.toFixed(2));
+        solar.push(solarGen.toFixed(2));
+        grid.push(gridUse.toFixed(2));
+    }
+
+    const trace1 = {
+        x: hours,
+        y: load,
+        mode: 'lines+markers',
+        name: 'Home Load'
+    };
+
+    const trace2 = {
+        x: hours,
+        y: solar,
+        mode: 'lines',
+        name: 'Solar Prediction'
+    };
+
+    const trace3 = {
+        x: hours,
+        y: grid,
+        mode: 'lines',
+        name: 'Grid Import'
+    };
+
+    const layout = {
+
+        title:'24h Energy Prediction',
+
+        paper_bgcolor:'rgba(0,0,0,0)',
+        plot_bgcolor:'rgba(0,0,0,0)',
+
+        font:{
+            color:'white'
+        },
+
+        xaxis:{
+            title:'Time'
+        },
+
+        yaxis:{
+            title:'kW'
+        }
+    };
+
+    Plotly.newPlot(
+        'energyChart',
+        [trace1,trace2,trace3],
+        layout,
+        {responsive:true}
+    );
+}
+
+createChart();
+
+function random(min,max){
+    return Math.random()*(max-min)+min;
+}
+
+function startSimulation(){
+
+    alert("Smart Simulation Started");
+
+    setInterval(()=>{
+
+        let home =
+            random(4,8).toFixed(1);
+
+        let solar =
+            random(1,5).toFixed(1);
+
+        let battery =
+            random(40,95).toFixed(0);
+
+        let grid =
+            Math.max(home - solar,0)
+            .toFixed(1);
+
+        let cost =
+            random(90,180)
+            .toFixed(0);
+
+        let save =
+            random(12,30)
+            .toFixed(1);
+
+        document.getElementById(
+            'homeLoad'
+        ).innerHTML =
+            home + " kW";
+
+        document.getElementById(
+            'solarPower'
+        ).innerHTML =
+            solar + " kW";
+
+        document.getElementById(
+            'batterySoc'
+        ).innerHTML =
+            battery + "%";
+
+        document.getElementById(
+            'gridPower'
+        ).innerHTML =
+            grid + " kW";
+
+        document.getElementById(
+            'dailyCost'
+        ).innerHTML =
+            "฿" + cost;
+
+        document.getElementById(
+            'savings'
+        ).innerHTML =
+            save + "%";
+
+        updateRecommendation(
+            battery,
+            solar,
+            home,
+            save
+        );
+
+        createChart();
+
+    },3000);
+}
+
+function updateRecommendation(
+    battery,
+    solar,
+    home,
+    save
+){
+
+    let text = "";
+
+    if(battery < 50){
+
+        text =
+        "⚠ Battery low.<br><br>" +
+        "Recommended: Charge EV between 01:00–04:00 (Off-Peak).<br><br>" +
+        "Expected savings: "
+        + save + "%";
+
+    }
+
+    else if(solar > 3){
+
+        text =
+        "☀ High solar generation detected.<br><br>" +
+        "Recommended: Charge EV using solar energy.<br><br>" +
+        "Grid dependency minimized.";
+
+    }
+
+    else if(home > 6){
+
+        text =
+        "⚡ High home load detected.<br><br>" +
+        "Recommended: Discharge EV battery during peak hours.<br><br>" +
+        "Estimated savings: "
+        + save + "%";
+
+    }
+
+    else{
+
+        text =
+        "✅ Energy system optimized.<br><br>" +
+        "Charge EV during off-peak.<br><br>" +
+        "Savings estimate: "
+        + save + "%";
+    }
+
+    document.getElementById(
+        'aiRecommendation'
+    ).innerHTML = text;
+}
+
+</script>
+<script>
+
+/* ---------- Animated Energy Flow ---------- */
+
+function animateFlow(){
+
+    const arrows =
+        document.querySelectorAll('.arrow');
+
+    let active = 0;
+
+    setInterval(()=>{
+
+        arrows.forEach(a=>{
+            a.style.opacity = 0.3;
+            a.style.transform =
+                'scale(1)';
+        });
+
+        arrows[active].style.opacity = 1;
+        arrows[active].style.transform =
+            'scale(1.4)';
+
+        active++;
+
+        if(active >= arrows.length){
+            active = 0;
+        }
+
+    },800);
+}
+
+animateFlow();
+
+
+/* ---------- Auto Status Update ---------- */
+
+function systemStatus(){
+
+    const status =
+        document.querySelector('.status');
+
+    setInterval(()=>{
+
+        const battery =
+        parseInt(
+            document.getElementById(
+            'batterySoc'
+            ).innerText
+        );
+
+        if(battery < 30){
+
+            status.innerHTML =
+            `System Status:
+            <span style="color:red">
+            LOW BATTERY
+            </span>`;
+
+        }
+
+        else{
+
+            status.innerHTML =
+            `System Status:
+            <span style="color:#00ff99">
+            ONLINE
+            </span>`;
+        }
+
+    },3000);
+}
+
+systemStatus();
+
+
+/* ---------- AI Forecast Box ---------- */
+
+function smartForecast(){
+
+    let currentHour =
+        new Date().getHours();
+
+    let recommendation =
+        "";
+
+    if(currentHour >=18){
+
+        recommendation =
+        "🌙 Peak tariff period detected.<br><br>" +
+        "Recommended: Switch to EV battery discharge mode.<br><br>" +
+        "Reduce grid cost by ~22%";
+
+    }
+
+    else if(currentHour >=10 &&
+            currentHour <=16){
+
+        recommendation =
+        "☀ Solar peak generation.<br><br>" +
+        "Recommended: Charge EV using solar energy.<br><br>" +
+        "Maximum renewable usage.";
+
+    }
+
+    else{
+
+        recommendation =
+        "⚡ Off-Peak period.<br><br>" +
+        "Recommended: Charge EV battery now.<br><br>" +
+        "Lower electricity tariff detected.";
+    }
+
+    document.getElementById(
+        'aiRecommendation'
+    ).innerHTML =
+        recommendation;
+}
+
+smartForecast();
+
+
+/* ---------- Smooth KPI Animation ---------- */
+
+function animateValue(
+    id,
+    start,
+    end,
+    duration
+){
+
+    let obj =
+    document.getElementById(id);
+
+    let range =
+        end - start;
+
+    let current =
+        start;
+
+    let increment =
+        end > start ? 1 : -1;
+
+    let stepTime =
+        Math.abs(
+        Math.floor(
+        duration / range
+        ));
+
+    let timer =
+    setInterval(()=>{
+
+        current += increment;
+
+        if(id === "dailyCost"){
+            obj.innerHTML =
+            "฿" + current;
+        }
+
+        else if(id === "batterySoc" ||
+                id === "savings"){
+            obj.innerHTML =
+            current + "%";
+        }
+
+        else{
+            obj.innerHTML =
+            current + " kW";
+        }
+
+        if(current == end){
+            clearInterval(timer);
+        }
+
+    },stepTime);
+}
+
+
+/* ---------- Dashboard Welcome ---------- */
+
+setTimeout(()=>{
+
+    alert(
+    "⚡ Smart V2H AI Dashboard Ready\n\n" +
+    "Click 'Start Smart Simulation' to begin monitoring."
+    );
+
+},1000);
+
+</script>
+
+</body>
+</html>
